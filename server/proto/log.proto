@@ -1,0 +1,51 @@
+// Définition de la syntaxe Proto3
+syntax = "proto3";
+
+package log_service;
+
+// ----------------------------------------------------
+// Messages pour l'ingestion de Logs et d'Événements Système
+// ----------------------------------------------------
+
+// Représente un événement ou un log envoyé par un client
+message LogEntry {
+    string id_utilisateur = 1;      // Pseudo ou ID de l'utilisateur qui envoie le log
+    string niveau_gravite = 2;      // Ex: "INFO", "WARN", "ERROR"
+    string message = 3;             // Contenu du message de log
+    string composant = 4;           // Ex: "Client", "UI", "Network"
+    int64 horodatage_unix = 5;      // Horodatage de l'événement (secondes depuis l'époque UNIX)
+}
+
+// Réponse simple pour accuser réception du log
+message LogResponse {
+    bool succes = 1;                // Indique si la réception et le stockage ont réussi
+    string message_retour = 2;      // Message d'erreur ou de confirmation
+}
+
+// Requête pour obtenir les logs analysés
+message LogAnalysisRequest {
+    string id_utilisateur = 1;      // Optionnel: filtrer par utilisateur
+    string niveau_gravite_min = 2;  // Optionnel: filtrer par niveau minimum
+    int32 limite_resultats = 3;     // Nombre maximal de logs à retourner
+}
+
+// Réponse contenant la liste des logs analysés
+message LogAnalysisResponse {
+    repeated LogEntry logs = 1;     // Liste des logs trouvés (les plus récents en premier)
+    int32 nombre_total = 2;         // Nombre total de logs correspondant aux critères
+}
+
+// ----------------------------------------------------
+// Définition du Service gRPC
+// ----------------------------------------------------
+
+service LogService {
+    // RPC pour l'ingestion d'un seul log
+    rpc IngestLog (LogEntry) returns (LogResponse);
+
+    // RPC pour l'ingestion d'un flux de logs (streaming client)
+    rpc IngestLogStream (stream LogEntry) returns (LogResponse);
+
+    // RPC pour l'analyse et la récupération des logs
+    rpc GetAnalyzedLogs (LogAnalysisRequest) returns (LogAnalysisResponse);
+}
