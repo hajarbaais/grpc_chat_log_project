@@ -12,7 +12,7 @@ class ChatServiceServicer(chat_pb2_grpc.ChatServiceServicer):
     """
 
     def __init__(self):
-        self.clients = []  # Liste des streams de clients connectés
+        self.clients = []  
         self.lock = threading.Lock()
 
     def Chat(self, request_iterator, context):
@@ -22,7 +22,7 @@ class ChatServiceServicer(chat_pb2_grpc.ChatServiceServicer):
         client_id = f"client_{len(self.clients) + 1}"
         print(f"[+] Nouveau client connecté ({client_id})")
 
-        # Canal de communication (queue locale)
+       
         responses = []
 
         def listen_for_messages():
@@ -30,7 +30,7 @@ class ChatServiceServicer(chat_pb2_grpc.ChatServiceServicer):
                 for msg in request_iterator:
                     with self.lock:
                         print(f"[{msg.sender} → {msg.receiver}] {msg.content}")
-                        # Diffusion à tous les clients
+                       
                         for response_queue in self.clients:
                             response_queue.append(msg)
             except Exception as e:
@@ -40,14 +40,13 @@ class ChatServiceServicer(chat_pb2_grpc.ChatServiceServicer):
                     self.clients.remove(responses)
                     print(f"[-] Client déconnecté ({client_id})")
 
-        # Ajout du client à la liste active
         with self.lock:
             self.clients.append(responses)
 
-        # Lancer le thread d’écoute du flux entrant
+        
         threading.Thread(target=listen_for_messages, daemon=True).start()
 
-        # Boucle d’envoi des messages entrants à ce client
+       
         while True:
             if responses:
                 msg = responses.pop(0)
